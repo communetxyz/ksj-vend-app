@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="theme-color" content="#103629" />
+    <title>Guest countdown · Mutual Vend</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #103629;
+        color: #153929;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        font:
+          16px/1.45 system-ui,
+          sans-serif;
+        padding: 20px;
+      }
+      main {
+        width: min(100%, 470px);
+        min-width: 0;
+      }
+      header,
+      footer,
+      .label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      header,
+      footer {
+        color: #e6f1e3;
+        padding: 18px 2px;
+      }
+      header b {
+        font-size: 24px;
+        letter-spacing: -1px;
+      }
+      header span {
+        border: 1px solid #7e9f88;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 13px;
+      }
+      section {
+        background: #f7fcf4;
+        padding: clamp(20px, 5vw, 32px);
+        border-radius: 22px;
+      }
+      .label {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #316648;
+      }
+      h1 {
+        font-size: 22px;
+        letter-spacing: -0.03em;
+        margin: 18px 0 2px;
+      }
+      #clock {
+        display: block;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.05em;
+        font-size: clamp(38px, 13vw, 76px);
+        line-height: 1.2;
+        font-weight: 650;
+        margin: 0 0 18px;
+      }
+      #when {
+        border-top: 1px solid #c3d5c4;
+        padding-top: 16px;
+        font-size: 15px;
+      }
+      footer {
+        font-size: 14px;
+        color: #c2d9ca;
+      }
+      p {
+        margin: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header><b>mutual vend.</b><span>Guest view</span></header>
+      <section>
+        <div class="label">
+          <span id="doors">Countdown</span><span id="mode"></span>
+        </div>
+        <h1 id="title">Scan a timer’s QR code</h1>
+        <div id="clock" role="timer" hidden></div>
+        <p id="when">Ask the operator for a guest link.</p>
+      </section>
+      <footer>
+        <p>
+          Read-only schedule. This clock uses your device time. It can’t show
+          cancellations or confirm a door opened.
+        </p>
+      </footer>
+    </main>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      let id;
+      function render() {
+        clearInterval(id);
+        const match = /^#v1-(\d{13})-(2?3?4?)-(d|t)$/.exec(location.hash);
+        const end = match ? Number(match[1]) : 0;
+        if (!match || !match[2] || end > Date.now() + 361000000) {
+          $("title").textContent = "Scan a timer’s QR code";
+          $("clock").hidden = true;
+          $("when").textContent = "Ask the operator for a guest link.";
+          $("doors").textContent = "Countdown";
+          $("mode").textContent = "";
+          return;
+        }
+        $("clock").hidden = false;
+        $("doors").textContent =
+          (match[2].length > 1 ? "Doors " : "Door ") + [...match[2]].join(", ");
+        $("mode").textContent = match[3] === "d" ? "Demo" : "Scheduled";
+        $("when").textContent =
+          "Scheduled for " +
+          new Date(end).toLocaleString(undefined, {
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+            second: "2-digit",
+          });
+        function tick() {
+          const seconds = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+          $("clock").textContent = [
+            Math.floor(seconds / 3600),
+            Math.floor(seconds / 60) % 60,
+            seconds % 60,
+          ]
+            .map((n) => String(n).padStart(2, "0"))
+            .join(":");
+          $("title").textContent = seconds
+            ? "Time remaining"
+            : "Countdown ended";
+          if (!seconds) clearInterval(id);
+        }
+        id = setInterval(tick, 250);
+        tick();
+      }
+      window.addEventListener("pageshow", render);
+      window.addEventListener("hashchange", render);
+      document.addEventListener("visibilitychange", render);
+      render();
+    </script>
+  </body>
+</html>
